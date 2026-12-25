@@ -1,0 +1,22 @@
+# .github/workflows/release.yml — gera as notas da tag e publica na Release
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # histórico e tags completos (obrigatório)
+      # Baixe o binário da release do git-changelog ou compile:
+      #   cargo install --git https://github.com/Oda2/git-changelog
+      - name: Gerar notas da versão
+        run: git-changelog generate --release "${{ github.ref_name }}" --output release-notes.md --quiet
+      - name: Publicar GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes-file release-notes.md
