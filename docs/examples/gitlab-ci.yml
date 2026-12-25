@@ -1,9 +1,9 @@
-# .gitlab-ci.yml — gera o changelog da tag e publica como artefato/release
+# .gitlab-ci.yml — generate the tag changelog and publish it as an artifact/release
 release-notes:
   stage: release
   image: rust:latest
   variables:
-    GIT_DEPTH: "0" # histórico completo
+    GIT_DEPTH: "0" # full history
   rules:
     - if: $CI_COMMIT_TAG
   script:

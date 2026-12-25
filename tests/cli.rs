@@ -9,8 +9,8 @@ fn temp_repo(name: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     git(&dir, &["init", "-q", "-b", "main"]);
-    git(&dir, &["config", "user.email", "teste@exemplo.dev"]);
-    git(&dir, &["config", "user.name", "Teste"]);
+    git(&dir, &["config", "user.email", "test@example.dev"]);
+    git(&dir, &["config", "user.name", "Test"]);
     git(&dir, &["remote", "add", "origin", "git@github.com:Oda2/git-changelog.git"]);
     dir
 }
@@ -35,12 +35,12 @@ fn stdout(out: &Output) -> String { String::from_utf8_lossy(&out.stdout).to_stri
 
 fn seeded(name: &str) -> PathBuf {
     let dir = temp_repo(name);
-    commit(&dir, "a.txt", "1", "feat: primeira versão");
+    commit(&dir, "a.txt", "1", "feat: first version");
     git(&dir, &["tag", "v1.0.0"]);
-    commit(&dir, "b.txt", "2", "feat(api): novo endpoint (#12)");
-    commit(&dir, "c.txt", "3", "fix: corrige crash");
+    commit(&dir, "b.txt", "2", "feat(api): new endpoint (#12)");
+    commit(&dir, "c.txt", "3", "fix: fix crash");
     git(&dir, &["tag", "v1.1.0"]);
-    commit(&dir, "d.txt", "4", "docs: atualiza readme");
+    commit(&dir, "d.txt", "4", "docs: update readme");
     dir
 }
 
@@ -50,9 +50,9 @@ fn default_writes_changelog_grouped_by_tags() {
     let out = run(&dir, &[]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let md = fs::read_to_string(dir.join("changelog.md")).unwrap();
-    assert!(md.contains("## Não lançado"), "{md}");
+    assert!(md.contains("## Unreleased"), "{md}");
     assert!(md.contains("## v1.1.0") && md.contains("## v1.0.0"), "{md}");
-    assert!(md.contains("Novidades") && md.contains("Correções"), "{md}");
+    assert!(md.contains("Features") && md.contains("Bug Fixes"), "{md}");
     assert!(md.contains("https://github.com/Oda2/git-changelog/commit/"), "{md}");
     assert!(md.contains("[#12](https://github.com/Oda2/git-changelog/pull/12)"), "{md}");
     assert!(md.contains("/compare/v1.0.0...v1.1.0"), "{md}");
@@ -64,8 +64,8 @@ fn release_notes_only_that_tag() {
     let out = run(&dir, &["--release", "v1.1.0", "-o", "-", "-q"]);
     assert!(out.status.success());
     let md = stdout(&out);
-    assert!(md.contains("novo endpoint") && md.contains("corrige crash"), "{md}");
-    assert!(!md.contains("primeira versão") && !md.contains("atualiza readme"), "{md}");
+    assert!(md.contains("new endpoint") && md.contains("fix crash"), "{md}");
+    assert!(!md.contains("first version") && !md.contains("update readme"), "{md}");
 }
 
 #[test]
@@ -74,9 +74,9 @@ fn unreleased_and_json() {
     let out = run(&dir, &["--unreleased", "--format", "json", "-o", "-", "-q"]);
     assert!(out.status.success());
     let json = stdout(&out);
-    assert!(json.contains("\"name\": \"Não lançado\""), "{json}");
+    assert!(json.contains("\"name\": \"Unreleased\""), "{json}");
     assert!(json.contains("\"type\": \"docs\""), "{json}");
-    assert!(!json.contains("corrige crash"), "{json}");
+    assert!(!json.contains("fix crash"), "{json}");
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn update_is_idempotent_and_check_works() {
 #[test]
 fn doctor_reports_worktrees_and_dirty() {
     let dir = seeded("doctor");
-    fs::write(dir.join("novo.txt"), "x").unwrap();
+    fs::write(dir.join("new.txt"), "x").unwrap();
     let wt = dir.with_file_name(format!("{}-wt", dir.file_name().unwrap().to_str().unwrap()));
     let _ = fs::remove_dir_all(&wt);
     git(&dir, &["worktree", "add", "-q", "-b", "feature/x", wt.to_str().unwrap()]);
@@ -115,9 +115,9 @@ fn errors_are_friendly() {
     let dir = seeded("errors");
     let out = run(&dir, &["--release", "v9.9.9", "-q"]);
     assert_eq!(out.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("não existe"));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("does not exist"));
     let out = Command::new(bin()).arg("--repo").arg("/tmp").output().unwrap();
     assert_eq!(out.status.code(), Some(1));
-    let out = Command::new(bin()).arg("--formato-errado").output().unwrap();
+    let out = Command::new(bin()).arg("--bad-format").output().unwrap();
     assert_eq!(out.status.code(), Some(2));
 }

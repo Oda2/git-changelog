@@ -56,7 +56,7 @@ enum Action {
 }
 
 fn usage_error(msg: &str) -> ! {
-    eprintln!("✖ {msg}\n  Rode `git-changelog --help` para ver o uso.");
+    eprintln!("✖ {msg}\n  Run `git-changelog --help` to see usage.");
     std::process::exit(2);
 }
 
@@ -67,7 +67,7 @@ fn take_value(args: &[String], i: &mut usize, flag: &str) -> String {
     *i += 1;
     match args.get(*i) {
         Some(v) => v.clone(),
-        None => usage_error(&format!("a opção {flag} precisa de um valor")),
+        None => usage_error(&format!("option {flag} needs a value")),
     }
 }
 
@@ -76,7 +76,7 @@ fn parse_format(v: &str) -> Format {
         "markdown" | "md" => Format::Markdown,
         "json" => Format::Json,
         "text" | "txt" => Format::Text,
-        other => usage_error(&format!("formato desconhecido '{other}' (use markdown, json ou text)")),
+        other => usage_error(&format!("unknown format '{other}' (use markdown, json or text)")),
     }
 }
 
@@ -85,7 +85,7 @@ fn parse_color(v: &str) -> ColorMode {
         "auto" => ColorMode::Auto,
         "always" => ColorMode::Always,
         "never" => ColorMode::Never,
-        other => usage_error(&format!("--color desconhecido '{other}' (use auto, always ou never)")),
+        other => usage_error(&format!("unknown --color '{other}' (use auto, always or never)")),
     }
 }
 
@@ -124,7 +124,7 @@ fn parse_args(argv: Vec<String>) -> Action {
                 "--color" => color = parse_color(&take_value(&rest, &mut i, "--color")),
                 "--no-color" => color = ColorMode::Never,
                 "--help" | "-h" => return Action::Help(Some("doctor".into())),
-                other => usage_error(&format!("opção desconhecida para doctor: {other}")),
+                other => usage_error(&format!("unknown option for doctor: {other}")),
             }
             i += 1;
         }
@@ -159,9 +159,9 @@ fn parse_args(argv: Vec<String>) -> Action {
             "--version" | "-V" => return Action::Version,
             other if !other.starts_with('-') && o.range.is_none() => {
                 if other.contains("..") { o.range = Some(other.to_string()); }
-                else { usage_error(&format!("argumento inesperado '{other}' (intervalo usa o formato A..B)")); }
+                else { usage_error(&format!("unexpected argument '{other}' (ranges use the A..B format)")); }
             }
-            other => usage_error(&format!("opção desconhecida: {other}")),
+            other => usage_error(&format!("unknown option: {other}")),
         }
         i += 1;
     }
@@ -177,69 +177,70 @@ fn print_help(topic: Option<&str>) {
 }
 
 const MAIN_HELP: &str = "\
-git-changelog — changelog bonito e robusto a partir do histórico git
+git-changelog — a beautiful, robust changelog from your git history
 
-USO
-  git-changelog [generate] [opções]     Gera o changelog (padrão)
-  git-changelog doctor [--json]         Diagnóstico do repositório
-  git-changelog example github-actions  Exemplo de pipeline de release
-  git-changelog example gitlab-ci       Exemplo de pipeline GitLab CI
+USAGE
+  git-changelog [generate] [options]    Generate the changelog (default)
+  git-changelog doctor [--json]         Repository diagnostics
+  git-changelog example github-actions  Example release pipeline
+  git-changelog example gitlab-ci       Example GitLab CI pipeline
 
-EXEMPLOS
-  git-changelog                                  # histórico completo → changelog.md
-  git-changelog --release v1.2.0 -o notes.md     # notas da tag (ideal p/ pipeline)
+EXAMPLES
+  git-changelog                                  # full history → changelog.md
+  git-changelog --release v1.2.0 -o notes.md     # notes for the tag (great for pipelines)
   git-changelog --unreleased --update CHANGELOG.md
-  git-changelog v1.0.0..HEAD --format json -o -  # JSON no stdout p/ outra ferramenta
-  git-changelog doctor                           # branch, dirty, worktrees, tags…
+  git-changelog v1.0.0..HEAD --format json -o -  # JSON on stdout for another tool
+  git-changelog doctor                           # branch, dirty state, worktrees, tags…
 
-Sem argumentos em terminal, mostra um resumo amigável; em pipe/CI a saída
-é determinística, sem cores nem prompts. Detalhes: git-changelog generate --help
+With no arguments in a terminal it shows a friendly summary; in a pipe/CI
+the output is deterministic, with no colors or prompts.
+Details: git-changelog generate --help
 ";
 
 const GENERATE_HELP: &str = "\
-git-changelog generate — gera o changelog
+git-changelog generate — generate the changelog
 
-INTERVALO (escolha um; padrão: histórico completo agrupado por tags)
-  --release <tag>      Da tag anterior até <tag> (notas de release p/ pipeline)
-  --unreleased         Da última tag até HEAD
+RANGE (pick one; default: full history grouped by tags)
+  --release <tag>      From the previous tag up to <tag> (release notes for pipelines)
+  --unreleased         From the latest tag up to HEAD
   --from <ref> --to <ref>
-  --range <A..B>       Ou posicional: git-changelog A..B
+  --range <A..B>       Or positional: git-changelog A..B
 
-SAÍDA
-  -o, --output <arq>   Arquivo de saída ('-' = stdout; padrão: changelog.md)
-  -f, --format <fmt>   markdown (padrão) | json | text
-  --update <arq>       Insere/atualiza a seção no CHANGELOG sem duplicar
-  --check              Não escreve; sai com código 1 se o arquivo mudaria
-  --title <texto>      Título do documento (padrão: Changelog)
-  --repo-url <url>     URL web do repo p/ links (padrão: inferida do remote)
-  --no-links           Sem links de commit/PR/comparação
-  --authors            Inclui o autor de cada commit
-  --include-merges     Inclui merge commits (padrão: fora)
+OUTPUT
+  -o, --output <file>  Output file ('-' = stdout; default: changelog.md)
+  -f, --format <fmt>   markdown (default) | json | text
+  --update <file>      Insert/update the section in a CHANGELOG without duplicating
+  --check              Write nothing; exit 1 if the file would change
+  --title <text>       Document title (default: Changelog)
+  --repo-url <url>     Web URL of the repo for links (default: inferred from the remote)
+  --no-links           No commit/PR/compare links
+  --authors            Include each commit's author
+  --include-merges     Include merge commits (default: excluded)
 
-GERAL
-  --repo <caminho>     Repositório (padrão: diretório atual)
-  -i, --interactive    Pergunta intervalo/formato/saída no terminal
-  -q, --quiet          Sem o resumo amigável (só erros)
-  --color <modo>       auto (padrão) | always | never  (respeita NO_COLOR)
+GENERAL
+  --repo <path>        Repository (default: current directory)
+  -i, --interactive    Ask for range/format/output in the terminal
+  -q, --quiet          No friendly summary (errors only)
+  --color <mode>       auto (default) | always | never  (honors NO_COLOR)
 
-CÓDIGOS DE SAÍDA: 0 ok · 1 erro ou --check desatualizado · 2 uso incorreto
+EXIT CODES: 0 ok · 1 error or stale --check · 2 incorrect usage
 ";
 
 const DOCTOR_HELP: &str = "\
-git-changelog doctor — diagnóstico do repositório
+git-changelog doctor — repository diagnostics
 
-Mostra branch/HEAD (incl. detached), arquivos staged/modificados/não
-rastreados/conflitos, upstream (ahead/behind), remotes, tags, commits
-desde a última tag, clone shallow, stash e todas as worktrees
-(branch, detached, locked, prunable) com avisos do que merece atenção.
+Shows branch/HEAD (including detached), staged/modified/untracked/
+conflicted files, upstream (ahead/behind), remotes, tags, commits since
+the latest tag, shallow clone, stash and every worktree (branch,
+detached, locked, prunable), with warnings about what deserves attention.
 
-  --repo <caminho>   Repositório (padrão: diretório atual)
-  --json             Saída JSON para scripts/pipelines
-  -q, --quiet        Sem enfeites
-  --color <modo>     auto | always | never
+  --repo <path>   Repository (default: current directory)
+  --json          JSON output for scripts/pipelines
+  -q, --quiet     No decorations
+  --color <mode>  auto | always | never
 ";
 
-const GITHUB_EXAMPLE: &str = r#"# .github/workflows/release.yml — gera as notas da tag e publica na Release
+const GITHUB_EXAMPLE: &str = r#"# .github/workflows/release.yml — generate the tag notes and publish the Release
 name: Release
 on:
   push:
@@ -252,23 +253,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # histórico e tags completos (obrigatório)
-      # Baixe o binário da release do git-changelog ou compile:
+          fetch-depth: 0 # full history and tags (required)
+      # Download the git-changelog binary from its releases, or build it:
       #   cargo install --git https://github.com/Oda2/git-changelog
-      - name: Gerar notas da versão
+      - name: Generate release notes
         run: git-changelog generate --release "${{ github.ref_name }}" --output release-notes.md --quiet
-      - name: Publicar GitHub Release
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes-file release-notes.md
 "#;
 
-const GITLAB_EXAMPLE: &str = r#"# .gitlab-ci.yml — gera o changelog da tag e publica como artefato/release
+const GITLAB_EXAMPLE: &str = r#"# .gitlab-ci.yml — generate the tag changelog and publish it as an artifact/release
 release-notes:
   stage: release
   image: rust:latest
   variables:
-    GIT_DEPTH: "0" # histórico completo
+    GIT_DEPTH: "0" # full history
   rules:
     - if: $CI_COMMIT_TAG
   script:
@@ -289,22 +290,22 @@ fn prompt(label: &str, default: &str) -> String {
 
 fn interactive(o: &mut GenerateOpts) {
     if !std::io::stdin().is_terminal() {
-        eprintln!("⚠ --interactive precisa de um terminal; seguindo com as opções passadas.");
+        eprintln!("⚠ --interactive needs a terminal; continuing with the given options.");
         return;
     }
-    let mode = prompt("Intervalo: 1=histórico 2=release 3=não lançado 4=personalizado", "1");
+    let mode = prompt("Range: 1=full history 2=release 3=unreleased 4=custom", "1");
     match mode.as_str() {
-        "2" => o.release = Some(prompt("Tag da release", "v0.1.0")),
+        "2" => o.release = Some(prompt("Release tag", "v0.1.0")),
         "3" => o.unreleased = true,
         "4" => {
-            o.from = Some(prompt("De (ref)", ""));
-            o.to = prompt("Até (ref)", "HEAD");
+            o.from = Some(prompt("From (ref)", ""));
+            o.to = prompt("To (ref)", "HEAD");
             if o.from.as_deref() == Some("") { o.from = None; }
         }
         _ => {}
     }
-    o.format = parse_format(&prompt("Formato (markdown/json/text)", "markdown"));
-    o.output = Some(prompt("Arquivo de saída (- = stdout)", "changelog.md"));
+    o.format = parse_format(&prompt("Format (markdown/json/text)", "markdown"));
+    o.output = Some(prompt("Output file (- = stdout)", "changelog.md"));
 }
 
 fn previous_tag(repo: &Path, tag: &str) -> Option<String> {
@@ -314,13 +315,13 @@ fn previous_tag(repo: &Path, tag: &str) -> Option<String> {
 fn collect_releases(repo: &Path, o: &GenerateOpts, ui: &Ui) -> Result<Vec<Release>, String> {
     if let Some(tag) = &o.release {
         git_cmd(repo, &["rev-parse", "--verify", &format!("refs/tags/{tag}")])
-            .map_err(|_| format!("a tag '{tag}' não existe neste repositório.\n  Dica: `git tag --list` mostra as tags; em CI use fetch-depth: 0."))?;
+            .map_err(|_| format!("tag '{tag}' does not exist in this repository.\n  Tip: `git tag --list` shows the tags; in CI use fetch-depth: 0."))?;
         let prev = previous_tag(repo, tag);
         let range = match &prev {
             Some(p) => format!("{p}..{tag}"),
             None => tag.clone(),
         };
-        ui.step(&format!("release {tag} ({})", prev.as_deref().map(|p| format!("desde {p}")).unwrap_or_else(|| "desde o início".into())));
+        ui.step(&format!("release {tag} ({})", prev.as_deref().map(|p| format!("since {p}")).unwrap_or_else(|| "from the beginning".into())));
         let commits = log_commits(repo, &range, o.include_merges).map_err(|e| e.0)?;
         let date = git_ok(repo, &["log", "-1", "--date=short", "--pretty=%ad", tag]);
         return Ok(vec![Release { name: tag.clone(), date, commits, compare_from: prev, compare_to: Some(tag.clone()) }]);
@@ -331,12 +332,12 @@ fn collect_releases(repo: &Path, o: &GenerateOpts, ui: &Ui) -> Result<Vec<Releas
             Some(t) => format!("{t}..HEAD"),
             None => "HEAD".to_string(),
         };
-        ui.step(&format!("não lançado ({})", latest.as_deref().map(|t| format!("desde {t}")).unwrap_or_else(|| "sem tags ainda".into())));
+        ui.step(&format!("unreleased ({})", latest.as_deref().map(|t| format!("since {t}")).unwrap_or_else(|| "no tags yet".into())));
         let commits = log_commits(repo, &range, o.include_merges).map_err(|e| e.0)?;
-        return Ok(vec![Release { name: "Não lançado".into(), date: None, commits, compare_from: latest, compare_to: Some("HEAD".into()) }]);
+        return Ok(vec![Release { name: "Unreleased".into(), date: None, commits, compare_from: latest, compare_to: Some("HEAD".into()) }]);
     }
     if let Some(range) = &o.range {
-        ui.step(&format!("intervalo {range}"));
+        ui.step(&format!("range {range}"));
         let commits = log_commits(repo, range, o.include_merges).map_err(|e| e.0)?;
         let to = range.rsplit("..").next().unwrap_or("HEAD").to_string();
         let from = range.split("..").next().filter(|s| !s.is_empty()).map(|s| s.to_string());
@@ -344,11 +345,11 @@ fn collect_releases(repo: &Path, o: &GenerateOpts, ui: &Ui) -> Result<Vec<Releas
     }
     if let Some(from) = &o.from {
         let range = format!("{from}..{}", o.to);
-        ui.step(&format!("intervalo {range}"));
+        ui.step(&format!("range {range}"));
         let commits = log_commits(repo, &range, o.include_merges).map_err(|e| e.0)?;
         return Ok(vec![Release { name: o.to.clone(), date: None, commits, compare_from: Some(from.clone()), compare_to: Some(o.to.clone()) }]);
     }
-    ui.step("histórico completo, agrupado por tags");
+    ui.step("full history, grouped by tags");
     let commits = log_commits(repo, &o.to, o.include_merges).map_err(|e| e.0)?;
     Ok(releases_from_history(commits))
 }
@@ -367,17 +368,17 @@ fn resolve_remote(repo: &Path, o: &GenerateOpts) -> Option<RemoteInfo> {
 
 fn run_generate(mut o: GenerateOpts) -> i32 {
     let ui = Ui::new(o.color, o.quiet);
-    ui.header("changelog a partir do histórico git");
+    ui.header("changelog from your git history");
     if o.interactive { interactive(&mut o); }
 
     let repo = match repo_root(&o.repo) {
         Ok(r) => r,
         Err(e) => { eprintln!("  {} {}", ui.bad("✖"), e.0); return 1; }
     };
-    ui.field("repositório", &repo.display().to_string());
+    ui.field("repository", &repo.display().to_string());
 
     if git_ok(&repo, &["rev-parse", "--is-shallow-repository"]).as_deref() == Some("true") {
-        ui.warning("clone shallow: o changelog pode ficar incompleto (em CI use fetch-depth: 0)");
+        ui.warning("shallow clone: the changelog may be incomplete (in CI use fetch-depth: 0)");
     }
 
     let releases = match collect_releases(&repo, &o, &ui) {
@@ -388,13 +389,13 @@ fn run_generate(mut o: GenerateOpts) -> i32 {
     let breaking: usize = releases.iter().flat_map(|r| &r.commits).filter(|c| c.breaking).count();
     let remote = resolve_remote(&repo, &o);
     if o.links && remote.as_ref().and_then(|r| r.web_url.as_ref()).is_none() {
-        ui.warning("sem remote reconhecível: links de commit/PR desativados (use --repo-url)");
+        ui.warning("no recognizable remote: commit/PR links disabled (use --repo-url)");
     }
     let opts = RenderOpts { title: &o.title, remote: remote.as_ref(), links: o.links, authors: o.authors };
 
     if let Some(path) = &o.update {
         if o.format != Format::Markdown {
-            eprintln!("  {} --update só faz sentido com --format markdown", ui.bad("✖"));
+            eprintln!("  {} --update only makes sense with --format markdown", ui.bad("✖"));
             return 2;
         }
         let marker = releases.first().map(|r| r.name.clone()).unwrap_or_else(|| "unreleased".into());
@@ -403,17 +404,17 @@ fn run_generate(mut o: GenerateOpts) -> i32 {
         let updated = upsert_section(&existing, &marker, &section, &format!("# {}", o.title));
         if o.check {
             if updated == existing {
-                ui.ok(&format!("{path} já está atualizado"));
+                ui.ok(&format!("{path} is already up to date"));
                 return 0;
             }
-            eprintln!("  {} {path} está desatualizado (rode sem --check para atualizar)", ui.bad("✖"));
+            eprintln!("  {} {path} is out of date (run without --check to update it)", ui.bad("✖"));
             return 1;
         }
         if let Err(e) = std::fs::write(path, &updated) {
-            eprintln!("  {} não consegui escrever {path}: {e}", ui.bad("✖"));
+            eprintln!("  {} could not write {path}: {e}", ui.bad("✖"));
             return 1;
         }
-        ui.ok(&format!("seção '{marker}' atualizada em {path} ({total} commits)"));
+        ui.ok(&format!("section '{marker}' updated in {path} ({total} commits)"));
         return 0;
     }
 
@@ -427,10 +428,10 @@ fn run_generate(mut o: GenerateOpts) -> i32 {
     if o.check {
         let existing = std::fs::read_to_string(&output).unwrap_or_default();
         if existing == content {
-            ui.ok(&format!("{output} já está atualizado"));
+            ui.ok(&format!("{output} is already up to date"));
             return 0;
         }
-        eprintln!("  {} {output} está desatualizado (rode sem --check para gerar)", ui.bad("✖"));
+        eprintln!("  {} {output} is out of date (run without --check to generate it)", ui.bad("✖"));
         return 1;
     }
     if output == "-" {
@@ -440,22 +441,22 @@ fn run_generate(mut o: GenerateOpts) -> i32 {
         if let Some(parent) = Path::new(&output).parent() {
             if !parent.as_os_str().is_empty() {
                 if let Err(e) = std::fs::create_dir_all(parent) {
-                    eprintln!("  {} não consegui criar {}: {e}", ui.bad("✖"), parent.display());
+                    eprintln!("  {} could not create {}: {e}", ui.bad("✖"), parent.display());
                     return 1;
                 }
             }
         }
         if let Err(e) = std::fs::write(&output, &content) {
-            eprintln!("  {} não consegui escrever {output}: {e}", ui.bad("✖"));
+            eprintln!("  {} could not write {output}: {e}", ui.bad("✖"));
             return 1;
         }
-        ui.ok(&format!("{output} gerado"));
+        ui.ok(&format!("{output} generated"));
     }
     if !o.quiet {
         ui.field("releases", &releases.iter().filter(|r| !r.commits.is_empty()).count().to_string());
         ui.field("commits", &total.to_string());
         if breaking > 0 { ui.field("breaking", &breaking.to_string()); }
-        if total == 0 { ui.warning("nenhum commit no intervalo — confira refs/tags (fetch-depth: 0 em CI)"); }
+        if total == 0 { ui.warning("no commits in this range — check refs/tags (fetch-depth: 0 in CI)"); }
     }
     0
 }
@@ -490,8 +491,8 @@ fn run_doctor_cmd(repo: PathBuf, format: Format, quiet: bool, color: ColorMode) 
         print!("{}", doctor_json(&d));
         return 0;
     }
-    ui.header("diagnóstico do repositório");
-    ui.field("raiz", &d.root);
+    ui.header("repository diagnostics");
+    ui.field("root", &d.root);
     ui.field("git", &d.git_version);
     match &d.branch {
         Some(b) => ui.field("branch", b),
@@ -500,36 +501,36 @@ fn run_doctor_cmd(repo: PathBuf, format: Format, quiet: bool, color: ColorMode) 
     ui.field("HEAD", &format!("{} {}", d.head, ui.dim(&d.head_subject)));
     let dirty = d.staged + d.unstaged + d.untracked;
     if dirty == 0 && d.conflicts == 0 {
-        ui.field("working tree", &ui.good("limpa ✔"));
+        ui.field("working tree", &ui.good("clean ✔"));
     } else {
-        ui.field("working tree", &format!("{} staged · {} modificados · {} não rastreados{}",
+        ui.field("working tree", &format!("{} staged · {} modified · {} untracked{}",
             d.staged, d.unstaged, d.untracked,
-            if d.conflicts > 0 { format!(" · {} em conflito", d.conflicts) } else { String::new() }));
+            if d.conflicts > 0 { format!(" · {} conflicted", d.conflicts) } else { String::new() }));
     }
     match &d.upstream {
         Some(up) => ui.field("upstream", &format!("{up} (↑{} ↓{})", d.ahead, d.behind)),
-        None => ui.field("upstream", &ui.dim("nenhum configurado")),
+        None => ui.field("upstream", &ui.dim("none configured")),
     }
     if d.remotes.is_empty() {
-        ui.field("remotes", &ui.dim("nenhum"));
+        ui.field("remotes", &ui.dim("none"));
     } else {
         for r in &d.remotes {
             ui.field("remote", &format!("{} → {}", r.name, r.web_url.as_deref().unwrap_or(&r.url)));
         }
     }
     match (&d.latest_tag, d.commits_since_tag) {
-        (Some(tag), Some(0)) => ui.field("última tag", &format!("{tag} (HEAD está nela)")),
-        (Some(tag), Some(n)) => ui.field("última tag", &format!("{tag} (+{n} commits desde ela)")),
-        (Some(tag), None) => ui.field("última tag", tag),
-        _ => ui.field("última tag", &ui.dim("nenhuma — o changelog sai como 'Não lançado'")),
+        (Some(tag), Some(0)) => ui.field("latest tag", &format!("{tag} (HEAD is on it)")),
+        (Some(tag), Some(n)) => ui.field("latest tag", &format!("{tag} (+{n} commits since it)")),
+        (Some(tag), None) => ui.field("latest tag", tag),
+        _ => ui.field("latest tag", &ui.dim("none — the changelog comes out as 'Unreleased'")),
     }
     ui.field("tags", &d.tags.len().to_string());
-    if d.shallow { ui.warning("clone shallow: histórico parcial (fetch-depth: 0 em CI)"); }
-    if d.stash_count > 0 { ui.field("stash", &format!("{} entrada(s)", d.stash_count)); }
+    if d.shallow { ui.warning("shallow clone: partial history (fetch-depth: 0 in CI)"); }
+    if d.stash_count > 0 { ui.field("stash", &format!("{} entr(ies)", d.stash_count)); }
 
     ui.section(&format!("Worktrees ({})", d.worktrees.len()));
     if d.worktrees.len() <= 1 {
-        ui.step("só a principal — nenhuma worktree extra");
+        ui.step("main only — no extra worktrees");
     }
     for w in &d.worktrees {
         let state = if w.bare { "bare".to_string() }
@@ -541,17 +542,17 @@ fn run_doctor_cmd(repo: PathBuf, format: Format, quiet: bool, color: ColorMode) 
         ui.step(&format!("{} {} {}", w.path, ui.dim(&format!("[{state} @ {}]", w.head)), ui.warn(&flags)));
     }
 
-    ui.section("Sugestões");
+    ui.section("Suggestions");
     if let Some(tag) = &d.latest_tag {
         if d.commits_since_tag == Some(0) {
-            ui.step(&format!("notas desta release:  git-changelog --release {tag} -o release-notes.md"));
+            ui.step(&format!("notes for this release:  git-changelog --release {tag} -o release-notes.md"));
         } else {
-            ui.step("prévia do que vem:   git-changelog --unreleased -o -");
+            ui.step("preview what is coming:  git-changelog --unreleased -o -");
         }
     } else {
-        ui.step("crie a primeira tag e gere:  git-changelog --release <tag> -o release-notes.md");
+        ui.step("create the first tag, then run:  git-changelog --release <tag> -o release-notes.md");
     }
-    ui.step("pipeline de exemplo:  git-changelog example github-actions");
+    ui.step("example pipeline:  git-changelog example github-actions");
     0
 }
 
@@ -564,7 +565,7 @@ fn main() {
             match kind.as_str() {
                 "github-actions" | "github" => print!("{GITHUB_EXAMPLE}"),
                 "gitlab-ci" | "gitlab" => print!("{GITLAB_EXAMPLE}"),
-                other => usage_error(&format!("exemplo desconhecido '{other}' (use github-actions ou gitlab-ci)")),
+                other => usage_error(&format!("unknown example '{other}' (use github-actions or gitlab-ci)")),
             }
             0
         }

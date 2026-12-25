@@ -1,4 +1,4 @@
-# .github/workflows/release.yml — gera as notas da tag e publica na Release
+# .github/workflows/release.yml — generate the tag notes and publish the Release
 name: Release
 on:
   push:
@@ -11,12 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # histórico e tags completos (obrigatório)
-      # Baixe o binário da release do git-changelog ou compile:
+          fetch-depth: 0 # full history and tags (required)
+      # Download the git-changelog binary from its releases, or build it:
       #   cargo install --git https://github.com/Oda2/git-changelog
-      - name: Gerar notas da versão
+      - name: Generate release notes
         run: git-changelog generate --release "${{ github.ref_name }}" --output release-notes.md --quiet
-      - name: Publicar GitHub Release
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes-file release-notes.md

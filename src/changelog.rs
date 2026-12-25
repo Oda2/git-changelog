@@ -10,27 +10,27 @@ pub struct Release {
 }
 
 pub const GROUPS: &[(&str, &str)] = &[
-    ("feat", "✨ Novidades"),
-    ("fix", "🐛 Correções"),
+    ("feat", "✨ Features"),
+    ("fix", "🐛 Bug Fixes"),
     ("perf", "⚡ Performance"),
-    ("refactor", "♻️ Refatorações"),
-    ("docs", "📚 Documentação"),
-    ("test", "🧪 Testes"),
+    ("refactor", "♻️ Refactoring"),
+    ("docs", "📚 Documentation"),
+    ("test", "🧪 Tests"),
     ("build", "📦 Build"),
     ("ci", "🤖 CI"),
-    ("chore", "🧹 Manutenção"),
-    ("style", "🎨 Estilo"),
-    ("revert", "⏪ Reversões"),
-    ("other", "📌 Outros"),
+    ("chore", "🧹 Maintenance"),
+    ("style", "🎨 Style"),
+    ("revert", "⏪ Reverts"),
+    ("other", "📌 Other"),
 ];
 
-/// Agrupa commits (mais novos primeiro) em releases pelas tags encontradas.
+/// Groups commits (newest first) into releases by the tags found.
 pub fn releases_from_history(commits: Vec<Commit>) -> Vec<Release> {
     let mut releases: Vec<Release> = Vec::new();
-    let mut current = Release { name: "Não lançado".into(), date: None, commits: Vec::new(), compare_from: None, compare_to: None };
+    let mut current = Release { name: "Unreleased".into(), date: None, commits: Vec::new(), compare_from: None, compare_to: None };
     for commit in commits {
         if let Some(tag) = commit.tags.first() {
-            if !current.commits.is_empty() || current.name != "Não lançado" {
+            if !current.commits.is_empty() || current.name != "Unreleased" {
                 releases.push(current);
             }
             current = Release {
@@ -41,9 +41,9 @@ pub fn releases_from_history(commits: Vec<Commit>) -> Vec<Release> {
         current.commits.push(commit);
     }
     if !current.commits.is_empty() { releases.push(current); }
-    // compare_from = tag seguinte (mais antiga) de cada release
+    // compare_from = the next (older) tag of each release
     let names: Vec<Option<String>> = releases.iter()
-        .map(|r| if r.name == "Não lançado" { None } else { Some(r.name.clone()) }).collect();
+        .map(|r| if r.name == "Unreleased" { None } else { Some(r.name.clone()) }).collect();
     for i in 0..releases.len() {
         if releases[i].compare_to.is_none() {
             releases[i].compare_to = Some("HEAD".into());
@@ -117,7 +117,7 @@ pub fn render_markdown(releases: &[Release], opts: &RenderOpts, heading_level: u
         out.push_str(&format!("# {}\n\n", opts.title));
     }
     if releases.iter().all(|r| r.commits.is_empty()) {
-        out.push_str("_Nenhuma mudança encontrada no intervalo._\n");
+        out.push_str("_No changes found in this range._\n");
         return out;
     }
     for release in releases {
@@ -125,11 +125,11 @@ pub fn render_markdown(releases: &[Release], opts: &RenderOpts, heading_level: u
         let date = release.date.as_ref().map(|d| format!(" — {d}")).unwrap_or_default();
         out.push_str(&format!("{h}# {}{date}\n\n", release.name));
         if let Some(url) = compare_link(release, opts) {
-            out.push_str(&format!("[Comparar mudanças]({url})\n\n"));
+            out.push_str(&format!("[Compare changes]({url})\n\n"));
         }
         let breaking: Vec<&Commit> = release.commits.iter().filter(|c| c.breaking).collect();
         if !breaking.is_empty() {
-            out.push_str(&format!("{h}## ⚠️ Mudanças incompatíveis\n\n"));
+            out.push_str(&format!("{h}## ⚠️ Breaking Changes\n\n"));
             for c in &breaking { out.push_str(&entry_line(c, opts)); out.push('\n'); }
             out.push('\n');
         }
@@ -218,7 +218,7 @@ pub fn render_json(releases: &[Release], title: &str) -> String {
     out
 }
 
-/// Insere/atualiza uma seção delimitada por marcador, sem duplicar em re-execuções.
+/// Inserts/updates a marker-delimited section, without duplicating on re-runs.
 pub fn upsert_section(existing: &str, marker: &str, section: &str, default_header: &str) -> String {
     let begin = format!("<!-- git-changelog:{marker} -->");
     let end = format!("<!-- /git-changelog:{marker} -->");
@@ -237,7 +237,7 @@ pub fn upsert_section(existing: &str, marker: &str, section: &str, default_heade
     if existing.trim().is_empty() {
         return format!("{default_header}\n\n{block}");
     }
-    // Insere depois do primeiro título "# ..." (e linhas em branco seguintes).
+    // Insert after the first "# ..." heading (and following blank lines).
     let mut insert_at = 0;
     for line in existing.split_inclusive('\n') {
         insert_at += line.len();
@@ -268,12 +268,12 @@ mod tests {
     #[test]
     fn history_grouping() {
         let releases = releases_from_history(vec![
-            commit("feat", "novo", None),
-            commit("fix", "correção", Some("v1.0.0")),
+            commit("feat", "new thing", None),
+            commit("fix", "a fix", Some("v1.0.0")),
             commit("docs", "readme", None),
         ]);
         assert_eq!(releases.len(), 2);
-        assert_eq!(releases[0].name, "Não lançado");
+        assert_eq!(releases[0].name, "Unreleased");
         assert_eq!(releases[1].name, "v1.0.0");
         assert_eq!(releases[0].compare_from.as_deref(), Some("v1.0.0"));
     }
@@ -281,11 +281,11 @@ mod tests {
     #[test]
     fn markdown_groups_and_json() {
         let releases = vec![Release { name: "v1.0.0".into(), date: Some("2026-12-25".into()),
-            commits: vec![commit("feat", "algo", None), commit("fix", "outro", None)],
+            commits: vec![commit("feat", "something", None), commit("fix", "another", None)],
             compare_from: None, compare_to: None }];
         let opts = RenderOpts { title: "Changelog", remote: None, links: false, authors: false };
         let md = render_markdown(&releases, &opts, 1);
-        assert!(md.contains("## v1.0.0") && md.contains("Novidades") && md.contains("Correções"));
+        assert!(md.contains("## v1.0.0") && md.contains("Features") && md.contains("Bug Fixes"));
         let json = render_json(&releases, "Changelog");
         assert!(json.contains("\"type\": \"feat\""));
     }

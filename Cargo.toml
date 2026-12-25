@@ -2,9 +2,9 @@
 name = "git-changelog"
 version = "0.2.0"
 edition = "2021"
-description = "Changelog bonito e robusto a partir do histórico git — terminal amigável e pronto para pipeline"
+description = "A beautiful, robust changelog from your git history — friendly terminal, pipeline-ready"
 license = "MIT"
 repository = "https://github.com/Oda2/git-changelog"
 
-# Sem dependências: binário único, fácil de baixar e rodar em qualquer pipeline.
+# No dependencies: a single binary, easy to download and run in any pipeline.
 [dependencies]

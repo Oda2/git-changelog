@@ -1,129 +1,131 @@
 # git-changelog
 
-> Changelog bonito e robusto a partir do histórico git — terminal amigável
-> para pessoas, saída determinística para pipelines.
+> A beautiful, robust changelog from your git history — a friendly
+> terminal for people, deterministic output for pipelines.
 
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-Um CLI em Rust, **sem dependências**, que gera o changelog de qualquer
-repositório git: agrupa por tags e por tipo de commit
-([Conventional Commits](https://www.conventionalcommits.org/)), cria links
-de commit/PR/comparação a partir do remote e funciona igual no terminal,
-numa pipeline do GitHub Actions/GitLab CI ou como entrada JSON para outra
-ferramenta.
+A Rust CLI with **zero dependencies** that generates the changelog of any
+git repository: it groups commits by tags and by type
+([Conventional Commits](https://www.conventionalcommits.org/)), builds
+commit/PR/compare links from the remote, and works the same in your
+terminal, in a GitHub Actions/GitLab CI pipeline, or as JSON input for
+another tool.
 
-## Instalação
+## Installation
 
 ```bash
 cargo install --git https://github.com/Oda2/git-changelog
-# ou baixe o binário na página de Releases e coloque no PATH
+# or download the binary from the Releases page and put it on your PATH
 ```
 
-## Uso rápido
+## Quick start
 
 ```bash
-git-changelog                                   # histórico completo → changelog.md
-git-changelog --release v1.2.0 -o notes.md      # notas só da tag v1.2.0
-git-changelog --unreleased -o -                 # prévia do que vem, no stdout
+git-changelog                                   # full history → changelog.md
+git-changelog --release v1.2.0 -o notes.md      # notes for tag v1.2.0 only
+git-changelog --unreleased -o -                 # preview of what is coming, on stdout
 git-changelog --unreleased --update CHANGELOG.md
-git-changelog v1.0.0..HEAD --format json -o -   # JSON para outra ferramenta
-git-changelog doctor                            # diagnóstico do repositório
-git-changelog -i                                # modo interativo
+git-changelog v1.0.0..HEAD --format json -o -   # JSON for another tool
+git-changelog doctor                            # repository diagnostics
+git-changelog -i                                # interactive mode
 ```
 
-Sem argumentos, o comportamento antigo continua: gera `changelog.md` no
-diretório atual — agora agrupado por release e tipo, com links.
+With no arguments, the old behavior still works: it generates
+`changelog.md` in the current directory — now grouped by release and
+type, with links.
 
-## O que sai
+## What comes out
 
 ```markdown
 # Changelog
 
 ## v1.1.0 — 2026-12-25
 
-[Comparar mudanças](https://github.com/voce/projeto/compare/v1.0.0...v1.1.0)
+[Compare changes](https://github.com/you/project/compare/v1.0.0...v1.1.0)
 
-### ✨ Novidades
+### ✨ Features
 
-- **api:** novo endpoint ([#12](https://github.com/voce/projeto/pull/12)) ([`abc1234`](https://github.com/voce/projeto/commit/abc1234…))
+- **api:** new endpoint ([#12](https://github.com/you/project/pull/12)) ([`abc1234`](https://github.com/you/project/commit/abc1234…))
 
-### 🐛 Correções
+### 🐛 Bug Fixes
 
-- corrige crash ([`def5678`](https://github.com/voce/projeto/commit/def5678…))
+- fix crash ([`def5678`](https://github.com/you/project/commit/def5678…))
 ```
 
-- Tipos reconhecidos: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`,
-  `build`, `ci`, `chore`, `style`, `revert` (com escopo opcional);
-  o resto cai em "Outros". `!` ou rodapé `BREAKING CHANGE:` ganha seção
-  própria de mudanças incompatíveis.
-- Links inferidos do remote (`origin`): GitHub, GitLab e Bitbucket,
-  via SSH ou HTTPS. `--repo-url` força, `--no-links` desliga.
-- Formatos: `markdown` (padrão), `json` (estruturado, para pipelines e
-  ferramentas) e `text`.
+- Recognized types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`,
+  `build`, `ci`, `chore`, `style`, `revert` (optional scope); everything
+  else lands in "Other". `!` or a `BREAKING CHANGE:` footer gets its own
+  breaking-changes section.
+- Links inferred from the remote (`origin`): GitHub, GitLab and
+  Bitbucket, over SSH or HTTPS. `--repo-url` forces one, `--no-links`
+  turns them off.
+- Formats: `markdown` (default), `json` (structured, for pipelines and
+  tools) and `text`.
 
-## Intervalos
+## Ranges
 
-| Modo | Comando |
+| Mode | Command |
 |---|---|
-| Histórico completo por tags | `git-changelog` |
-| Notas de uma release | `git-changelog --release v1.2.0` |
-| Desde a última tag | `git-changelog --unreleased` |
-| Intervalo livre | `git-changelog v1.0.0..HEAD` ou `--from v1.0.0 --to HEAD` |
+| Full history by tags | `git-changelog` |
+| Release notes | `git-changelog --release v1.2.0` |
+| Since the latest tag | `git-changelog --unreleased` |
+| Free range | `git-changelog v1.0.0..HEAD` or `--from v1.0.0 --to HEAD` |
 
-## Manter um CHANGELOG.md
+## Maintaining a CHANGELOG.md
 
 ```bash
-git-changelog --release v1.2.0 --update CHANGELOG.md   # insere/atualiza a seção
-git-changelog --release v1.2.0 --update CHANGELOG.md --check  # CI: falha se desatualizado
+git-changelog --release v1.2.0 --update CHANGELOG.md          # insert/update the section
+git-changelog --release v1.2.0 --update CHANGELOG.md --check  # CI: fail if stale
 ```
 
-Cada seção é delimitada por um marcador invisível
-(`<!-- git-changelog:v1.2.0 -->`), então rodar de novo **atualiza** a seção
-em vez de duplicar.
+Each section is delimited by an invisible marker
+(`<!-- git-changelog:v1.2.0 -->`), so running it again **updates** the
+section instead of duplicating it.
 
-## Pipeline: publicar na tag
+## Pipeline: publish on tag
 
-Exemplos prontos em [`docs/examples/`](docs/examples/) — ou peça ao próprio
-CLI: `git-changelog example github-actions`.
+Ready-made examples in [`docs/examples/`](docs/examples/) — or ask the
+CLI itself: `git-changelog example github-actions`.
 
-GitHub Actions (resumo): checkout com `fetch-depth: 0`, gere as notas com
-`--release "${{ github.ref_name }}"` e publique com
-`gh release create --notes-file`. GitLab CI: `GIT_DEPTH: "0"` e o mesmo
-comando gerando o artefato. Em CI não há prompts nem cores, a saída é
-determinística e os códigos de saída são `0` ok, `1` erro/`--check`
-desatualizado, `2` uso incorreto.
+GitHub Actions (summary): checkout with `fetch-depth: 0`, generate the
+notes with `--release "${{ github.ref_name }}"` and publish with
+`gh release create --notes-file`. GitLab CI: `GIT_DEPTH: "0"` and the
+same command producing the artifact. In CI there are no prompts or
+colors, output is deterministic, and exit codes are `0` ok, `1` error or
+stale `--check`, `2` incorrect usage.
 
-> ⚠️ Clone raso gera changelog incompleto: a ferramenta avisa, mas a
-> correção é buscar o histórico completo (`fetch-depth: 0`).
+> ⚠️ A shallow clone produces an incomplete changelog: the tool warns
+> you, but the fix is fetching the full history (`fetch-depth: 0`).
 
-## Doctor: diagnóstico do repositório
+## Doctor: repository diagnostics
 
 ```bash
-git-changelog doctor          # leitura humana
-git-changelog doctor --json   # para scripts
+git-changelog doctor          # human-readable
+git-changelog doctor --json   # for scripts
 ```
 
-Mostra branch (incl. HEAD detached), working tree
-(staged/modificados/não rastreados/conflitos), upstream com ahead/behind,
-remotes, última tag e quantos commits vieram depois dela, clone shallow,
-stash e **todas as worktrees** — caminho, branch/detached, locked e
-prunable — com sugestões do próximo comando.
+Shows the branch (including detached HEAD), working tree
+(staged/modified/untracked/conflicted), upstream with ahead/behind,
+remotes, the latest tag and how many commits came after it, shallow
+clone, stash and **every worktree** — path, branch/detached, locked and
+prunable — with suggestions for the next command.
 
-## Terminal amigável
+## Friendly terminal
 
-Em terminal interativo: cabeçalho, progresso, resumo (releases, commits,
-breaking) e cores. Em pipe/CI: silêncio no stdout, sem cores
-(`--color`, `--no-color` e `NO_COLOR` são respeitados), `--quiet` para
-só erros e `-i` para escolher intervalo/formato/saída respondendo
-perguntas. Erros explicam o problema e a correção provável.
+In an interactive terminal: header, progress, summary (releases,
+commits, breaking) and colors. In a pipe/CI: silence on stdout, no
+colors (`--color`, `--no-color` and `NO_COLOR` are honored), `--quiet`
+for errors only, and `-i` to pick range/format/output by answering
+questions. Errors explain the problem and the likely fix.
 
-## Desenvolvimento
+## Development
 
 ```bash
-cargo test            # unitários + integração com repositórios git reais
+cargo test            # unit tests + integration tests with real git repositories
 cargo build --release
 ```
 
-## Licença
+## License
 
-MIT — veja [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

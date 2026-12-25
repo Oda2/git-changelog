@@ -12,12 +12,12 @@ pub type Result<T> = std::result::Result<T, GitError>;
 
 pub fn git(repo: &Path, args: &[&str]) -> Result<String> {
     let out = Command::new("git").arg("-C").arg(repo).args(args).output()
-        .map_err(|e| GitError(format!("não consegui executar o git ({e}). Ele está instalado e no PATH?")))?;
+        .map_err(|e| GitError(format!("could not run git ({e}). Is it installed and on your PATH?")))?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).trim_end_matches(['\n', '\r']).to_string())
     } else {
         let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        Err(GitError(if msg.is_empty() { format!("git {} falhou", args.join(" ")) } else { msg }))
+        Err(GitError(if msg.is_empty() { format!("git {} failed", args.join(" ")) } else { msg }))
     }
 }
 
@@ -27,7 +27,7 @@ pub fn git_ok(repo: &Path, args: &[&str]) -> Option<String> {
 
 pub fn repo_root(start: &Path) -> Result<PathBuf> {
     let root = git(start, &["rev-parse", "--show-toplevel"]).map_err(|_| {
-        GitError(format!("'{}' não está dentro de um repositório git.\n  Dica: rode dentro do projeto ou passe --repo <caminho>.", start.display()))
+        GitError(format!("'{}' is not inside a git repository.\n  Tip: run it inside the project or pass --repo <path>.", start.display()))
     })?;
     Ok(PathBuf::from(root))
 }
@@ -112,7 +112,7 @@ pub fn log_commits(repo: &Path, range: &str, include_merges: bool) -> Result<Vec
     let mut args = vec!["log", "--date=short", format];
     if !include_merges { args.push("--no-merges"); }
     if !range.is_empty() { args.push(range); }
-    let raw = git(repo, &args).map_err(|e| GitError(format!("não consegui ler os commits de '{range}': {}", e.0)))?;
+    let raw = git(repo, &args).map_err(|e| GitError(format!("could not read commits from '{range}': {}", e.0)))?;
     Ok(parse_log(&raw))
 }
 
@@ -238,7 +238,7 @@ pub fn doctor(repo: &Path) -> Result<Doctor> {
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
     d.branch = git_ok(&root, &["branch", "--show-current"]);
     d.detached = d.branch.is_none();
-    d.head = git_ok(&root, &["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "(sem commits)".into());
+    d.head = git_ok(&root, &["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "(no commits)".into());
     d.head_subject = git_ok(&root, &["log", "-1", "--pretty=%s"]).unwrap_or_default();
     if let Some(status) = git_ok(&root, &["status", "--porcelain=v1"]) {
         for line in status.lines() {
@@ -284,15 +284,15 @@ mod tests {
 
     #[test]
     fn conventional_with_scope_and_breaking() {
-        let (k, s, b, d) = parse_conventional("feat(api)!: novo endpoint", "");
+        let (k, s, b, d) = parse_conventional("feat(api)!: new endpoint", "");
         assert_eq!(k, "feat"); assert_eq!(s.as_deref(), Some("api"));
-        assert!(b); assert_eq!(d, "novo endpoint");
+        assert!(b); assert_eq!(d, "new endpoint");
     }
     #[test]
     fn conventional_breaking_footer_and_other() {
         assert!(parse_conventional("fix: x", "BREAKING CHANGE: y").2);
-        assert_eq!(parse_conventional("ajuste qualquer", "").0, "other");
-        assert_eq!(parse_conventional("wip: algo", "").0, "other");
+        assert_eq!(parse_conventional("some tweak", "").0, "other");
+        assert_eq!(parse_conventional("wip: something", "").0, "other");
     }
     #[test]
     fn pr_extraction() {
@@ -303,12 +303,12 @@ mod tests {
     fn remote_urls() {
         assert_eq!(web_url_from_remote("git@github.com:Oda2/git-changelog.git").unwrap().0,
                    "https://github.com/Oda2/git-changelog");
-        assert_eq!(web_url_from_remote("https://gitlab.com/grupo/proj.git").unwrap().1, Host::GitLab);
-        assert!(web_url_from_remote("/caminho/local").is_none());
+        assert_eq!(web_url_from_remote("https://gitlab.com/group/proj.git").unwrap().1, Host::GitLab);
+        assert!(web_url_from_remote("/local/path").is_none());
     }
     #[test]
     fn worktrees_parse() {
-        let raw = "worktree /repo\nHEAD abcdef1234\nbranch refs/heads/main\n\nworktree /repo-wt\nHEAD 1234567abc\ndetached\nlocked motivo\n";
+        let raw = "worktree /repo\nHEAD abcdef1234\nbranch refs/heads/main\n\nworktree /repo-wt\nHEAD 1234567abc\ndetached\nlocked reason\n";
         let w = parse_worktrees(raw);
         assert_eq!(w.len(), 2);
         assert_eq!(w[0].branch.as_deref(), Some("main"));
@@ -316,7 +316,7 @@ mod tests {
     }
     #[test]
     fn log_parse_with_tags() {
-        let raw = "abc123full\u{1f}abc123\u{1f}2026-12-25\u{1f}Renato\u{1f}feat: algo (#7)\u{1f}corpo\u{1f}HEAD -> main, tag: v1.0.0\u{1e}";
+        let raw = "abc123full\u{1f}abc123\u{1f}2026-12-25\u{1f}Renato\u{1f}feat: something (#7)\u{1f}body\u{1f}HEAD -> main, tag: v1.0.0\u{1e}";
         let c = parse_log(raw);
         assert_eq!(c.len(), 1);
         assert_eq!(c[0].tags, vec!["v1.0.0"]);

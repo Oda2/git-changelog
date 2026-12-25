@@ -1,19 +1,19 @@
 # Changelog
 
-<!-- git-changelog:Não lançado -->
-## Não lançado
+<!-- git-changelog:Unreleased -->
+## Unreleased
 
-### ✨ Novidades
+### ✨ Features
 
-- CLI robusto: terminal amigável com cores/resumo, modo interativo e erros explicados
-- Changelog por Conventional Commits, agrupado por tags e tipos, com seção de breaking changes
-- `--release <tag>`, `--unreleased` e intervalos livres para pipelines
-- Formatos Markdown, JSON e texto; links de commit/PR/comparação inferidos do remote
-- `--update CHANGELOG.md` sem duplicar seções e `--check` para CI
-- `doctor`: diagnóstico do repositório com worktrees, dirty, upstream, tags e shallow
-- `example github-actions|gitlab-ci`: pipelines de release prontas para copiar
+- Robust CLI: friendly terminal with colors/summary, interactive mode and explained errors
+- Conventional Commits changelog, grouped by tags and types, with a breaking-changes section
+- `--release <tag>`, `--unreleased` and free ranges for pipelines
+- Markdown, JSON and text formats; commit/PR/compare links inferred from the remote
+- `--update CHANGELOG.md` without duplicating sections, and `--check` for CI
+- `doctor`: repository diagnostics with worktrees, dirty state, upstream, tags and shallow clones
+- `example github-actions|gitlab-ci`: ready-to-copy release pipelines
 
-### ♻️ Refatorações
+### ♻️ Refactoring
 
-- Sem dependências externas (clap removido): binário único e leve
-<!-- /git-changelog:Não lançado -->
+- No external dependencies (clap removed): a single, lightweight binary
+<!-- /git-changelog:Unreleased -->
