@@ -1,9 +1,10 @@
 [package]
 name = "git-changelog"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
+description = "A beautiful, robust changelog from your git history — friendly terminal, pipeline-ready"
+license = "MIT"
+repository = "https://github.com/Oda2/git-changelog"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-
+# No dependencies: a single binary, easy to download and run in any pipeline.
 [dependencies]
-clap = "3.0.0"
